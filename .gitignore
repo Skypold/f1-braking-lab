@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+data/cache/
+data/analysis/
+linkedin/
+dashboard/artifact.html
+_a_supprimer/

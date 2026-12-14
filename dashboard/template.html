@@ -1,0 +1,354 @@
+<title>Braking Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE pit-wall engineering screen, same family as Ride Height Lab and PU Efficiency Lab
+   IDEA the post-quali debrief: where does driver B lose or gain against driver A, corner by corner, under braking
+   COLOUR carbon ground, white ink, red = brand rule, cyan = driver A, orange = driver B, grey = rest of the grid
+   TYPE Titillium Web 900 display + Titillium Web text */
+:root{color-scheme:dark;--bg:#0a0b0f;--panel:#12141b;--line:#262a36;--ink:#f3f4f6;--ink2:#a2a8b5;--red:#e10600;--A:#16aec4;--B:#ec7028;--grey:#4a5060;--zone:#1a1d27;--zoneSel:#262b3a}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{background:var(--bg)}
+body{margin:0;color:var(--ink);font:16px/1.5 "Titillium Web",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:20px 40px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px));max-width:1440px;margin:0 auto}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px;border-bottom:2px solid var(--red);padding-bottom:14px;margin-bottom:18px}
+h1{font-weight:900;font-size:clamp(28px,4vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0}
+h1 small{display:block;font-weight:400;font-size:16px;color:var(--ink2);letter-spacing:0;margin-top:6px}
+h2{font-size:17px;font-weight:700;margin:0 0 2px}
+.sub{color:var(--ink2);font-size:14px;margin:0 0 10px}
+.ctl{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:flex-end;margin-bottom:16px}
+.ctl label{display:flex;flex-direction:column;font-weight:600;font-size:14px;color:var(--ink2);gap:4px}
+select,.btn{font:600 15px "Titillium Web",sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px 10px;min-height:42px}
+select{min-width:9em}
+.ctl .sess select{min-width:18em;max-width:90vw}
+.ctl label.a select{border-left:4px solid var(--A)}
+.ctl label.b select{border-left:4px solid var(--B)}
+.btn{cursor:pointer}.btn:hover{border-color:var(--ink2)}
+select:focus-visible,.btn:focus-visible,tr:focus-visible,rect:focus-visible{outline:2px solid var(--A);outline-offset:2px}
+.grid{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:1100px){.grid{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}.full{grid-column:1/-1}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.kpi{background:var(--panel);padding:12px 14px}
+@media(min-width:1100px){.kpis{grid-template-columns:repeat(7,minmax(0,1fr))}.kpi b{font-size:clamp(20px,1.9vw,28px)}}
+.kpi span{display:block;color:var(--ink2);font-size:13px}
+.kpi b{display:block;font-weight:900;font-size:clamp(22px,2.2vw,30px);line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpi b small{font-size:.5em;font-weight:700;margin-left:3px}
+.kpi i{font-style:normal;font-size:13px;color:var(--ink2)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);margin-right:6px;vertical-align:0}
+.fig{position:relative;height:420px}
+.fig.zoom{height:360px}
+.grid>.panel{align-self:start}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+svg text{font-family:"Titillium Web",sans-serif;font-size:12px;fill:var(--ink2)}
+svg text.lab{paint-order:stroke;stroke:var(--panel);stroke-width:4px}
+.tip{position:absolute;pointer-events:none;background:#000d;border:1px solid var(--line);border-radius:6px;padding:6px 10px;font-size:13px;line-height:1.4;white-space:nowrap;display:none;z-index:2;font-variant-numeric:tabular-nums}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--ink2);margin-top:6px}
+.legend span::before{content:"";display:inline-block;width:14px;height:3px;border-radius:2px;background:var(--c);vertical-align:4px;margin-right:6px}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:6px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--ink2);font-weight:600;font-size:13px}
+th:first-child,td:first-child{text-align:left}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:#181b24}
+tbody tr[aria-selected=true]{background:var(--zoneSel)}
+td.na{color:var(--ink2)}
+.win{font-weight:700}
+.tag{font:700 11px "Titillium Web",sans-serif;padding:1px 6px;border-radius:3px;margin:0 2px;vertical-align:1px}
+.tag.me{background:#232f45;color:#8fb7ff}.tag.de{background:#1d3a33;color:#6ee0c0}.tag.es{background:#3a2f0a;color:#ffd21f}
+.rank{display:grid;gap:4px;margin-top:8px;font-size:13px}
+.rank .r{display:grid;grid-template-columns:3.2em minmax(0,1fr) 4.6em 4.6em;gap:8px;align-items:center;font-variant-numeric:tabular-nums}
+.rank .bar{position:relative;height:14px;background:#1b1e28;border-radius:3px}
+.rank .bar i{position:absolute;left:0;top:0;bottom:0;border-radius:0 3px 3px 0;background:var(--c)}
+.rank .r b{text-align:right;font-weight:600}
+.rank .r.hdr{color:var(--ink2)}
+.notes{font-size:15px;color:var(--ink2)}
+.notes h2{color:var(--ink)}
+.notes ul{margin:6px 0 0;padding-left:18px}
+.notes li{margin:4px 0}
+.notes b{color:var(--ink)}
+.empty{padding:40px;text-align:center;color:var(--ink2)}
+</style>
+
+<div class="band">
+<header>
+  <h1>Braking Lab<small>Two drivers, same session, same corners: who brakes later, who carries more minimum speed, and what it is worth.</small></h1>
+  <div id="src" class="sub" style="margin:0"></div>
+</header>
+
+<div class="ctl">
+  <label class="sess">Session<select id="sSess"></select></label>
+  <label class="a">Driver A<select id="sA"></select></label>
+  <label class="b">Driver B<select id="sB"></select></label>
+  <button class="btn" id="mate" type="button">B = teammate of A</button>
+  <button class="btn" id="swap" type="button">Swap A / B</button>
+</div>
+
+<div class="grid" id="main">
+  <div class="kpis full" id="kpis"></div>
+
+  <div class="panel full">
+    <h2>Full lap: speed, brake and time delta</h2>
+    <p class="sub">Shaded bands are the braking zones found on the session's fastest lap. Click one to zoom. Delta &gt; 0: B is behind A at that point of the lap.</p>
+    <div class="fig" id="lapFig"><svg id="lapSvg" role="img" aria-label="Speed, brake and delta versus distance"></svg><div class="tip" id="lapTip"></div></div>
+    <div class="legend" id="lapLeg"></div>
+  </div>
+
+  <div class="panel">
+    <h2 id="zTitle">Braking zone</h2>
+    <p class="sub" id="zSub"></p>
+    <div class="fig zoom" id="zFig"><svg id="zSvg" role="img" aria-label="Zoom on the selected braking zone"></svg><div class="tip" id="zTip"></div></div>
+  </div>
+
+  <div class="panel">
+    <h2 id="rTitle">Whole grid in this zone</h2>
+    <p class="sub">Time from 200 m before the reference braking point to 120 m after its apex, gap to the quickest driver in the zone. Braking point relative to the reference driver (+ = later).</p>
+    <div class="rank" id="rank"></div>
+  </div>
+
+  <div class="panel full">
+    <h2>Corner by corner</h2>
+    <p class="sub">Δ = B − A. Braking point Δ &gt; 0: B brakes later. Differences smaller than the sampling uncertainty are shown with ≈.</p>
+    <div class="tbl"><table id="tbl"></table></div>
+  </div>
+
+  <div class="panel full notes">
+    <h2>What is measured, what is estimated</h2>
+    <ul>
+      <li><span class="tag me">MEASURED</span> Speed, throttle, gear and the <b>brake flag</b> from the official timing feed via FastF1 (car data, about 4 samples per second).</li>
+      <li><b>The brake channel is on/off, not a pressure.</b> It tells <i>where</i> a driver starts braking, not <i>how hard</i>. Trail-braking and pressure modulation are invisible.</li>
+      <li><span class="tag me">MEASURED</span> Braking point = midpoint between the last "off" and first "on" sample. At 300 km/h two samples are ~20 m apart, so each point usually carries ±8 to 12 m, more when a sample is missing in the feed (the zone header shows the actual margin). A gap smaller than that is not a finding.</li>
+      <li><span class="tag me">MEASURED</span> Minimum speed = lowest sample in the corner. The true minimum can be a few km/h lower, mostly in slow corners.</li>
+      <li><span class="tag de">DERIVED</span> <b>Distance comes from GPS position</b>: every sample is projected onto the reference lap's trajectory, so the same place on track has the same distance for every driver. FastF1's own distance (integrated from speed) drifts by 20 to 40 m inside a lap, which would create fake braking-point gaps. Time delta and zone times are anchored on the timing line.</li>
+      <li><span class="tag de">DERIVED</span> Deceleration is read from the speed trace, not from the brakes. <b>Mean</b> = speed lost per second while the brake flag is on; it includes the light trail-braking phase, so it sits well below the peak. <b>Peak</b> = largest drop over at least 0.5 s; speed is logged in whole km/h, so the peak is only good to about ±0.2 g. A peak above 6.5 g is treated as a feed glitch and shown as –.</li>
+      <li><span class="tag me">MEASURED</span> Brake-on time = how long the flag stays on in the zone. A longer time with the same entry and minimum speed usually means more trail-braking.</li>
+      <li>Each driver's fastest lap of the session is used. In a race or practice session, fuel load and tyre age differ between those laps; qualifying gives the fairest comparison.</li>
+    </ul>
+  </div>
+</div>
+<div class="empty" id="empty" hidden>No session embedded yet. Run <code>extract_session.bat</code>, then <code>build_dashboard.bat</code>.</div>
+</div>
+
+<script>
+const SESSIONS = /*SESSIONS*/[];
+const $ = id => document.getElementById(id);
+const NS = "http://www.w3.org/2000/svg";
+const st = {s: 0, A: null, B: null, z: 0};
+
+function el(tag, attrs, parent, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text != null) e.textContent = text;
+  if (parent) parent.appendChild(e);
+  return e;
+}
+const fmt = (x, n = 0) => x == null || isNaN(x) ? "–" : x.toFixed(n);
+const sgn = (x, n = 0) => x == null || isNaN(x) ? "–" : (x > 0 ? "+" : x < 0 ? "−" : "±") + Math.abs(x).toFixed(n);
+const lapStr = s => { const m = Math.floor(s / 60); return m + ":" + (s - 60 * m).toFixed(3).padStart(6, "0"); };
+const S = () => SESSIONS[st.s];
+const D = c => S().drivers[c];
+const ticks = (lo, hi, n) => { const raw = (hi - lo) / n, p = 10 ** Math.floor(Math.log10(raw)); const s = [1, 2, 5, 10].map(k => k * p).find(k => k >= raw); const out = []; for (let v = Math.ceil(lo / s) * s; v <= hi + 1e-9; v += s) out.push(+v.toFixed(6)); return out; };
+
+/* ---------- controls ---------- */
+function fillSessions() {
+  $("sSess").innerHTML = SESSIONS.map((s, i) => `<option value="${i}">${s.year} ${s.event.replace(" Grand Prix", " GP")} · ${s.session}</option>`).join("");
+}
+function teammate(c) {
+  const t = D(c).team;
+  return Object.keys(S().drivers).find(k => k !== c && D(k).team === t);
+}
+function fillDrivers() {
+  const opts = Object.keys(S().drivers).map((c, i) => `<option value="${c}">P${i + 1} ${c} · ${D(c).team}</option>`).join("");
+  $("sA").innerHTML = opts; $("sB").innerHTML = opts;
+  if (!D(st.A || "")) st.A = S().reference;
+  if (!D(st.B || "") || st.B === st.A) st.B = teammate(st.A) || Object.keys(S().drivers).find(k => k !== st.A);
+  $("sA").value = st.A; $("sB").value = st.B;
+  if (st.z >= S().zones.length) st.z = 0;
+}
+$("sSess").onchange = e => { st.s = +e.target.value; fillDrivers(); render(); };
+$("sA").onchange = e => { st.A = e.target.value; render(); };
+$("sB").onchange = e => { st.B = e.target.value; render(); };
+$("mate").onclick = () => { const m = teammate(st.A); if (m) { st.B = m; $("sB").value = m; render(); } };
+$("swap").onclick = () => { [st.A, st.B] = [st.B, st.A]; $("sA").value = st.A; $("sB").value = st.B; render(); };
+
+/* ---------- helpers on the data ---------- */
+function deltaTrace() {           // tB - tA on the common distance grid
+  const a = D(st.A).time, b = D(st.B).time;
+  return a.map((t, i) => b[i] - t);
+}
+function zoneRow(i) {
+  const a = D(st.A).zones[i], b = D(st.B).zones[i];
+  if (!a || !b) return null;
+  const unc = Math.hypot(a.unc_m, b.unc_m);
+  return {a, b, unc, dBrake: b.d_brake - a.d_brake, dVmin: b.v_min - a.v_min, dTime: b.zone_time - a.zone_time};
+}
+
+/* ---------- KPIs ---------- */
+function renderKpis() {
+  const A = D(st.A), B = D(st.B), gap = B.lap_time - A.lap_time;
+  const rows = S().zones.map((_, i) => zoneRow(i)).filter(Boolean);
+  const later = rows.filter(r => r.dBrake > r.unc).length, earlier = rows.filter(r => r.dBrake < -r.unc).length;
+  const mV = rows.reduce((s, r) => s + r.dVmin, 0) / Math.max(rows.length, 1);
+  const zT = rows.reduce((s, r) => s + r.dTime, 0);
+  const best = rows.length ? rows.reduce((m, r, i) => Math.abs(r.dTime) > Math.abs(m.r.dTime) ? {r, i} : m, {r: rows[0], i: 0}) : null;
+  const zname = i => S().zones[i].corner;
+  $("kpis").innerHTML = `
+    <div class="kpi"><span><i class="dot" style="--c:var(--A)"></i>${st.A} lap</span><b>${lapStr(A.lap_time)}</b><i>${A.compound}${A.tyre_life != null ? ", " + A.tyre_life + " laps old" : ""}</i></div>
+    <div class="kpi"><span><i class="dot" style="--c:var(--B)"></i>${st.B} lap</span><b>${lapStr(B.lap_time)}</b><i>${B.compound}${B.tyre_life != null ? ", " + B.tyre_life + " laps old" : ""}</i></div>
+    <div class="kpi"><span>Gap B − A</span><b>${sgn(gap, 3)}<small>s</small></b><i>whole lap</i></div>
+    <div class="kpi"><span>Lost / gained in braking zones</span><b>${sgn(zT, 3)}<small>s</small></b><i>sum over ${rows.length} zones, B − A</i></div>
+    <div class="kpi"><span>B brakes later / earlier</span><b>${later} / ${earlier}</b><i>zones beyond uncertainty, ${rows.length - later - earlier} too close</i></div>
+    <div class="kpi"><span>Min speed, B − A</span><b>${sgn(mV, 1)}<small>km/h</small></b><i>mean over zones</i></div>
+    <div class="kpi"><span>Biggest swing</span><b>${best ? zname(best.i) : "–"}</b><i>${best ? sgn(best.r.dTime, 3) + " s for B" : ""}</i></div>`;
+}
+
+/* ---------- full-lap chart ---------- */
+function renderLap() {
+  const svg = $("lapSvg"), box = $("lapFig").getBoundingClientRect();
+  svg.innerHTML = "";
+  const W = box.width, H = box.height, m = {l: 44, r: 12, t: 18, b: 26};
+  const x0 = m.l, x1 = W - m.r, ses = S(), dist = ses.distance, L = ses.lap_length_m;
+  const hSpeed = (H - m.t - m.b) * 0.62, yS0 = m.t, yS1 = m.t + hSpeed;
+  const yBa = yS1 + 10, yBb = yBa + 11, bh = 8;
+  const yD0 = yBb + bh + 22, yD1 = H - m.b;
+  const X = d => x0 + (x1 - x0) * d / L;
+  const A = D(st.A), B = D(st.B), dl = deltaTrace();
+  const vmax = Math.max(...A.speed, ...B.speed), vmin = Math.min(...A.speed, ...B.speed);
+  const v0 = Math.floor(vmin / 50) * 50, v1 = Math.ceil(vmax / 50) * 50;
+  const YS = v => yS1 - (yS1 - yS0) * (v - v0) / (v1 - v0);
+  const dm = Math.max(0.05, ...dl.map(Math.abs)) * 1.1;
+  const YD = t => (yD0 + yD1) / 2 - (yD1 - yD0) / 2 * t / dm;
+
+  // zones
+  ses.zones.forEach((z, i) => {
+    const r = el("rect", {x: X(z.d_brake - 200), y: m.t - 4, width: Math.max(2, X(z.d_apex + 120) - X(z.d_brake - 200)), height: yD1 - m.t + 4,
+      fill: i === st.z ? "var(--zoneSel)" : "var(--zone)", tabindex: 0, role: "button", "aria-label": "Zoom on " + z.corner, style: "cursor:pointer"}, svg);
+    r.onclick = () => { st.z = i; renderZoneAll(); };
+    r.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); st.z = i; renderZoneAll(); } };
+    el("text", {x: X((z.d_brake + z.d_apex) / 2), y: m.t - 6, "text-anchor": "middle", "font-weight": i === st.z ? 700 : 400, fill: i === st.z ? "var(--ink)" : "var(--ink2)"}, svg, z.corner);
+  });
+  // grid + axes
+  for (const v of ticks(v0, v1, 5)) {
+    el("line", {x1: x0, x2: x1, y1: YS(v), y2: YS(v), stroke: "var(--line)"}, svg);
+    el("text", {x: x0 - 6, y: YS(v) + 4, "text-anchor": "end"}, svg, v);
+  }
+  el("text", {x: x0 - 6, y: yS0 - 6, "text-anchor": "end"}, svg, "km/h");
+  for (const d of ticks(0, L, 8)) el("text", {x: X(d), y: H - 6, "text-anchor": "middle"}, svg, d >= 1000 ? (d / 1000) + " km" : d + " m");
+  el("line", {x1: x0, x2: x1, y1: YD(0), y2: YD(0), stroke: "var(--grey)"}, svg);
+  for (const t of ticks(-dm, dm, 4)) if (t) {
+    el("line", {x1: x0, x2: x1, y1: YD(t), y2: YD(t), stroke: "var(--line)"}, svg);
+    el("text", {x: x0 - 6, y: YD(t) + 4, "text-anchor": "end"}, svg, sgn(t, 2));
+  }
+  el("text", {x: x0 + 4, y: yD0 - 4}, svg, "Δ time B − A [s]  (> 0: B behind)");
+  // brake strips
+  const strip = (arr, y, c, name) => {
+    el("text", {x: x0 - 6, y: y + bh, "text-anchor": "end", "font-size": 11}, svg, name);
+    let s = null;
+    arr.forEach((b, i) => {
+      if (b && s === null) s = i;
+      if ((!b || i === arr.length - 1) && s !== null) { el("rect", {x: X(dist[s]), y, width: Math.max(1.5, X(dist[i]) - X(dist[s])), height: bh, rx: 2, fill: c}, svg); s = null; }
+    });
+  };
+  strip(A.brake, yBa, "var(--A)", st.A); strip(B.brake, yBb, "var(--B)", st.B);
+  // lines
+  const path = (ys, Y, c) => el("path", {d: ys.map((v, i) => (i ? "L" : "M") + X(dist[i]).toFixed(1) + " " + Y(v).toFixed(1)).join(""), fill: "none", stroke: c, "stroke-width": 2, "stroke-linejoin": "round"}, svg);
+  path(A.speed, YS, "var(--A)"); path(B.speed, YS, "var(--B)");
+  path(dl, YD, "var(--ink)");
+  // hover
+  const cross = el("line", {y1: m.t, y2: yD1, stroke: "var(--ink2)", "stroke-dasharray": "3 3", visibility: "hidden", "pointer-events": "none"}, svg);
+  const tip = $("lapTip");
+  svg.onpointermove = e => {
+    const r = svg.getBoundingClientRect(), px = e.clientX - r.left;
+    if (px < x0 || px > x1) { cross.setAttribute("visibility", "hidden"); tip.style.display = "none"; return; }
+    const i = Math.min(dist.length - 1, Math.max(0, Math.round((px - x0) / (x1 - x0) * L / ses.step_m)));
+    cross.setAttribute("x1", X(dist[i])); cross.setAttribute("x2", X(dist[i])); cross.setAttribute("visibility", "visible");
+    tip.innerHTML = `<b>${dist[i]} m</b><br><span class="dot" style="--c:var(--A)"></span>${st.A} ${fmt(A.speed[i])} km/h${A.brake[i] ? " · brake" : ""}<br><span class="dot" style="--c:var(--B)"></span>${st.B} ${fmt(B.speed[i])} km/h${B.brake[i] ? " · brake" : ""}<br>Δ ${sgn(dl[i], 3)} s`;
+    tip.style.display = "block";
+    tip.style.left = Math.min(px + 14, W - tip.offsetWidth - 4) + "px"; tip.style.top = (m.t + 6) + "px";
+  };
+  svg.onpointerleave = () => { cross.setAttribute("visibility", "hidden"); tip.style.display = "none"; };
+  $("lapLeg").innerHTML = `<span style="--c:var(--A)">${st.A} speed</span><span style="--c:var(--B)">${st.B} speed</span><span style="--c:var(--ink)">Δ time ${st.B} − ${st.A}</span><span style="--c:var(--grey)">brake on (flag, not pressure)</span>`;
+}
+
+/* ---------- zone zoom ---------- */
+function renderZone() {
+  const ses = S(), z = ses.zones[st.z], A = D(st.A), B = D(st.B), r = zoneRow(st.z);
+  $("zTitle").textContent = "Braking zone " + z.corner;
+  $("zSub").textContent = r ? `${st.B} brakes ${Math.abs(r.dBrake) < r.unc ? "at the same point (within ±" + fmt(r.unc) + " m)" : fmt(Math.abs(r.dBrake)) + " m " + (r.dBrake > 0 ? "later" : "earlier")}, carries ${sgn(r.dVmin, 1)} km/h minimum speed and is ${sgn(r.dTime, 3)} s in the zone.` : "No braking detected for one of the drivers here.";
+  const svg = $("zSvg"), box = $("zFig").getBoundingClientRect(); svg.innerHTML = "";
+  const W = box.width, H = box.height, m = {l: 44, r: 12, t: 14, b: 26};
+  const lo = Math.max(0, z.d_brake - 250), hi = Math.min(ses.lap_length_m, z.d_apex + 150);
+  const i0 = Math.max(0, Math.floor(lo / ses.step_m)), i1 = Math.min(ses.distance.length - 1, Math.ceil(hi / ses.step_m));
+  const dist = ses.distance.slice(i0, i1 + 1), sa = A.speed.slice(i0, i1 + 1), sb = B.speed.slice(i0, i1 + 1);
+  const yS1 = H - m.b - 34, bh = 8, yBa = yS1 + 10, yBb = yBa + 11;
+  const v0 = Math.floor(Math.min(...sa, ...sb) / 20) * 20 - 10, v1 = Math.ceil(Math.max(...sa, ...sb) / 20) * 20;
+  const X = d => m.l + (W - m.l - m.r) * (d - lo) / (hi - lo), Y = v => yS1 - (yS1 - m.t) * (v - v0) / (v1 - v0);
+  for (const v of ticks(v0, v1, 5)) { el("line", {x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), stroke: "var(--line)"}, svg); el("text", {x: m.l - 6, y: Y(v) + 4, "text-anchor": "end"}, svg, v); }
+  for (const d of ticks(lo, hi, 6)) el("text", {x: X(d), y: H - 6, "text-anchor": "middle"}, svg, d + " m");
+  const strip = (arr, y, c) => arr.slice(i0, i1 + 1).forEach((b, k) => { if (b) el("rect", {x: X(dist[k]) - 0.5, y, width: Math.max(1, X(dist[k] + ses.step_m) - X(dist[k]) + 0.5), height: bh, fill: c}, svg); });
+  strip(A.brake, yBa, "var(--A)"); strip(B.brake, yBb, "var(--B)");
+  el("text", {x: m.l - 6, y: yBa + bh, "text-anchor": "end", "font-size": 11}, svg, st.A);
+  el("text", {x: m.l - 6, y: yBb + bh, "text-anchor": "end", "font-size": 11}, svg, st.B);
+  const path = (ys, c) => el("path", {d: ys.map((v, k) => (k ? "L" : "M") + X(dist[k]).toFixed(1) + " " + Y(v).toFixed(1)).join(""), fill: "none", stroke: c, "stroke-width": 2}, svg);
+  path(sa, "var(--A)"); path(sb, "var(--B)");
+  // braking points (with uncertainty band) and minimum speeds, direct labels
+  const mark = (zz, c, code, up) => {
+    if (!zz) return;
+    el("rect", {x: X(zz.d_brake - zz.unc_m), y: m.t, width: Math.max(1, X(zz.d_brake + zz.unc_m) - X(zz.d_brake - zz.unc_m)), height: yS1 - m.t, fill: c, opacity: .12}, svg);
+    el("line", {x1: X(zz.d_brake), x2: X(zz.d_brake), y1: m.t, y2: yBb + bh, stroke: c, "stroke-width": 2, "stroke-dasharray": "4 3"}, svg);
+    el("text", {class: "lab", x: X(zz.d_brake) + 4, y: m.t + (up ? 12 : 28), fill: "var(--ink)"}, svg, `${code} brakes ${fmt(zz.d_brake)} m · ${fmt(zz.v_entry)} km/h`);
+    el("circle", {cx: X(zz.d_min), cy: Y(zz.v_min), r: 5, fill: c, stroke: "var(--panel)", "stroke-width": 2}, svg);
+    el("text", {class: "lab", x: X(zz.d_min), y: Y(zz.v_min) + (up ? -10 : 20), "text-anchor": "middle", fill: "var(--ink)"}, svg, `${fmt(zz.v_min)} km/h`);
+  };
+  const a = A.zones[st.z], b = B.zones[st.z], aUp = !b || !a || a.v_min >= b.v_min;
+  mark(a, "var(--A)", st.A, aUp); mark(b, "var(--B)", st.B, !aUp);
+}
+
+/* ---------- whole-grid ranking in the zone ---------- */
+function renderRank() {
+  const ses = S(), z = ses.zones[st.z], ref = D(ses.reference).zones[st.z];
+  $("rTitle").textContent = "Whole grid in " + z.corner;
+  const rows = Object.keys(ses.drivers).map(c => ({c, z: D(c).zones[st.z]})).filter(r => r.z).sort((p, q) => p.z.zone_time - q.z.zone_time);
+  if (!rows.length) { $("rank").innerHTML = ""; return; }
+  const t0 = rows[0].z.zone_time, tmax = Math.max(0.05, ...rows.map(r => r.z.zone_time - t0));
+  $("rank").innerHTML = `<div class="r hdr"><span>Driver</span><span>Zone time gap</span><b>Brake pt</b><b>V min</b></div>` + rows.map(r => {
+    const c = r.c === st.A ? "var(--A)" : r.c === st.B ? "var(--B)" : "var(--grey)";
+    const bold = r.c === st.A || r.c === st.B ? ' class="win"' : "";
+    const dBr = ref ? r.z.d_brake - ref.d_brake : null;
+    return `<div class="r" title="${r.c}: ${r.z.zone_time.toFixed(3)} s in zone"><span${bold}>${r.c}</span><span class="bar"><i style="--c:${c};width:${Math.max(1.5, 100 * (r.z.zone_time - t0) / tmax)}%"></i></span><b>${r.c === ses.reference ? "ref" : sgn(dBr) + " m"}</b><b>${fmt(r.z.v_min, 1)}</b></div>`;
+  }).join("") + `<p class="sub" style="margin-top:6px">Gap scale: 0 to ${tmax.toFixed(3)} s. Reference: ${ses.reference} (fastest lap).</p>`;
+}
+
+/* ---------- table ---------- */
+function renderTable() {
+  const ses = S();
+  const cell = (x, unc, n, unit) => x == null ? '<td class="na">–</td>' : `<td>${Math.abs(x) < unc ? "≈ " : ""}${sgn(x, n)}${unit}</td>`;
+  $("tbl").innerHTML = `<thead><tr><th>Corner</th><th>Brake pt ${st.A}</th><th>Brake pt ${st.B}</th><th>Δ brake pt</th><th>V entry Δ</th><th>V min ${st.A}</th><th>V min ${st.B}</th><th>Δ V min</th><th>Brake on ${st.A}</th><th>Brake on ${st.B}</th><th>Decel mean / peak ${st.A}</th><th>Decel mean / peak ${st.B}</th><th>Δ zone time</th></tr></thead><tbody>` +
+    ses.zones.map((z, i) => {
+      const r = zoneRow(i);
+      if (!r) return `<tr data-i="${i}" tabindex="0" aria-selected="${i === st.z}"><td>${z.corner}</td><td colspan="12" class="na">no brake application found for one driver (lift only, or a gap in the data)</td></tr>`;
+      return `<tr data-i="${i}" tabindex="0" aria-selected="${i === st.z}"><td><b>${z.corner}</b></td><td>${fmt(r.a.d_brake)} m</td><td>${fmt(r.b.d_brake)} m</td>${cell(r.dBrake, r.unc, 0, " m")}<td>${sgn(r.b.v_entry - r.a.v_entry, 1)}</td><td>${fmt(r.a.v_min, 1)}</td><td>${fmt(r.b.v_min, 1)}</td>${cell(r.dVmin, 0, 1, "")}<td>${fmt(r.a.brake_time, 2)} s</td><td>${fmt(r.b.brake_time, 2)} s</td><td>${fmt(r.a.decel_g, 1)} / ${fmt(r.a.peak_g, 1)} g</td><td>${fmt(r.b.decel_g, 1)} / ${fmt(r.b.peak_g, 1)} g</td>${cell(r.dTime, 0, 3, " s")}</tr>`;
+    }).join("") + "</tbody>";
+  $("tbl").querySelectorAll("tbody tr").forEach(tr => {
+    const go = () => { st.z = +tr.dataset.i; renderZoneAll(); };
+    tr.onclick = go; tr.onkeydown = e => { if (e.key === "Enter") go(); };
+  });
+}
+
+function renderZoneAll() { renderLap(); renderZone(); renderRank(); renderTable(); }
+function render() {
+  const s = S();
+  $("src").textContent = `${s.source} · ${Object.keys(s.drivers).length} drivers · ${s.zones.length} braking zones`;
+  renderKpis(); renderZoneAll();
+}
+
+if (!SESSIONS.length) { $("main").hidden = true; document.querySelector(".ctl").hidden = true; $("empty").hidden = false; }
+else {
+  fillSessions(); fillDrivers(); render();
+  let t; addEventListener("resize", () => { clearTimeout(t); t = setTimeout(renderZoneAll, 100); });
+}
+</script>
