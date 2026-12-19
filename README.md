@@ -1,5 +1,9 @@
 # Braking Lab: how do two F1 drivers brake into the same corner?
 
+[![live demo](https://img.shields.io/badge/live-demo-e10600?style=flat-square)](https://skypold.github.io/f1-braking-lab/dashboard/) ![MIT](https://img.shields.io/badge/licence-MIT-blue?style=flat-square) ![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white) [![FastF1](https://img.shields.io/badge/data-FastF1-ff8000?style=flat-square)](https://github.com/theOehrly/Fast-F1) ![No build](https://img.shields.io/badge/HTML-single%20file%2C%20no%20build-555?style=flat-square)
+
+**[▶ Open the interactive dashboard](https://skypold.github.io/f1-braking-lab/dashboard/)** · one self-contained HTML file, nothing to install.
+
 Compare **any two drivers of any 2026 qualifying session**, corner by corner: braking point, entry speed, minimum speed, braking time, deceleration and time through the braking zone. Built on the open-source [FastF1](https://github.com/theOehrly/Fast-F1) library, with a single-file HTML dashboard (no framework, no server).
 
 > Learning project. Every number is tagged **[MEASURED]** (official timing feed through FastF1), **[DERIVED]** (computed from measured channels) or **[ESTIMATE]**. No value here is team data.
@@ -76,3 +80,16 @@ The `.bat` files expect a Python environment in `..\PitWall Strategy\.venv`; oth
 ## License
 
 MIT. Data: Formula 1 timing feed through FastF1, for non-commercial analysis.
+
+<!-- portfolio -->
+## Other F1 projects
+
+- [Pit Wall Strategy](https://github.com/Skypold/pit-wall-strategy) · race strategy simulator calibrated on the 2026 season
+- [Race Engineer](https://github.com/Skypold/f1-race-engineer) · 2026 session replay, pit stops, strategy and analyst
+- [Prediction from free practice](https://github.com/Skypold/f1-prediction-essais-libres) · qualifying and race prediction from FP1–FP3 (in French)
+- [Twin Garage](https://github.com/Skypold/f1-twin-garage) · 3D garage for an F1 2026 digital twin
+- [Ride Height vs Plank Wear](https://github.com/Skypold/f1-ride-height-plank) · ground effect, ride height and plank wear model
+- [PU Thermal Efficiency](https://github.com/Skypold/f1-pu-thermal-efficiency) · what one point of ICE efficiency is worth
+- [Pit Wall Télémétrie](https://github.com/Skypold/pitwall-releases) · simracing telemetry app for AC EVO, F1 25 and Forza Horizon 6
+
+**Author:** Paul-Émile Ducatel, industrial engineer (EILCO), working towards race strategy and performance engineering in Formula 1.
